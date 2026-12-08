@@ -11,12 +11,10 @@ Scope: 60 primary tumors from TCGA-BRCA, drawn at random with seed 42 (`max_samp
 | 2026-12-08 | Workflow dry run | `snakemake -n --cores 2` after setting max_samples to 60 | Nothing to be done: all outputs present and up to date | Snakemake notes that the download rule has no provenance metadata, so changing max_samples does not automatically re-run the download step. |
 | 2026-12-08 | UALCAN | My ESR1 and GATA3 direction vs UALCAN breast cancer subclass plots (Luminal vs triple-negative, TCGA BRCA) | Same direction for all five genes (also FOXA1, KRT5, KRT17) | Medians read approximately from UALCAN boxplots. UALCAN groups by subtype, not ER status, so Luminal vs triple-negative is the closest match. |
 | 2026-12-08 | GEPIA2 (site did not load; UALCAN used instead) | My top gene AGR3 (log2FC +6.75) vs the UALCAN subclass plot | Same direction | AGR3 is about 300 TPM (median, read approximately) in Luminal tumors and near 0 in HER2-positive and triple-negative tumors in UALCAN, matching my result that AGR3 is higher in ER-positive tumors. GEPIA2 itself was not checked because its site failed to load in my browser on 2026-12-08. |
-| 2026-12-08 | Kaplan-Meier Plotter | My GATA3 survival curve direction vs KM Plotter for the same gene (overall survival, median cutoff) | Partly consistent | KM Plotter (1,879 patients, probe 209602_s_at) shows high GATA3 with better survival (HR 0.76, 95% CI 0.63 to 0.91, log-rank p = 0.0036). My curve (59 patients, 6 deaths) also ends higher for high GATA3, but the curves cross early and the difference is not significant (p = 0.58). The weaker result is likely due to my small sample and few deaths. | 
+| 2026-12-08 | Kaplan-Meier Plotter | My GATA3 survival curve direction vs KM Plotter for the same gene (overall survival, median cutoff) | Partly consistent | KM Plotter (1,879 patients, probe 209602_s_at) shows high GATA3 with better survival (HR 0.76, 95% CI 0.63 to 0.91, log-rank p = 0.0036). My curve (59 patients, 6 deaths) also ends higher for high GATA3, but the curves cross early and the difference is not significant (p = 0.58). The weaker result is likely due to my small sample and few deaths. |
 | 2026-12-08 | Published paper | My findings vs the TCGA breast cancer paper (Nature, 2012) | Consistent for ESR1, GATA3, and FOXA1 | The paper reports that the luminal/ER+ cluster shows high mRNA and protein expression of a luminal signature that includes ESR1, GATA3, and FOXA1, which matches my result that these three genes are higher in ER-positive tumors (log2FC 5.13, 2.94, 2.16). I did not find KRT5 or KRT17 named in the main text, so those two rely on UALCAN. The paper used microarrays, so it supports the direction of change only. |
 
 ## Known limitations and failure modes
-
-## Known Limitations and Potential Failure Modes
 
 ### 1. Data and Sample Selection
 - **Limited sample size:** The analysis includes 60 tumors, including 16 ER-negative cases. Only 6 deaths were recorded among the 59 patients with available survival data, limiting the statistical power of the survival analysis (log-rank p = 0.58).
@@ -30,11 +28,11 @@ Scope: 60 primary tumors from TCGA-BRCA, drawn at random with seed 42 (`max_samp
 - **Exploratory findings:** Results should be interpreted in the context of the small cohort and approximate ER classification rather than as independently validated associations.
 
 ### 3. Survival Analysis
-- **Exploratory gene selection:** GATA3 was selected for survival analysis within the study dataset rather than specified through an independent validation process. Findings should therefore be considered hypothesis-generating.
+- **Exploratory analysis:** GATA3 was chosen before looking at the survival results, not selected from the data, but the survival comparison is still exploratory. GATA3 is also linked to ER status, so the survival comparison is partly confounded with ER status. Findings should be considered hypothesis-generating.
 - **Limited statistical power:** With only six recorded deaths, the analysis has limited ability to detect survival differences.
 - **Unadjusted analysis:** Survival comparisons do not account for additional clinical variables or potential confounders.
 
 ### 4. Reproducibility and Validation
 - **Data release dependency:** The analysis depends on the availability and composition of the GDC dataset at the time of retrieval. Changes in the underlying data may affect sample selection and reproducibility.
-- **External validation:** Independent comparisons against UALCAN, GEPIA2, Kaplan–Meier Plotter, or published TCGA analyses have not yet been completed.
+- **External validation:** Directions were compared with UALCAN, Kaplan-Meier Plotter, and the 2012 TCGA breast cancer paper (rows above). GEPIA2 did not load, so it was not checked and UALCAN was used for AGR3 instead. These checks compare direction only, not effect sizes, and UALCAN groups tumors by subtype rather than ER status.
 - **Download integrity:** Downloaded files are not independently verified against the checksums provided by the GDC.
