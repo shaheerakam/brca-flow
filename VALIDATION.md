@@ -9,7 +9,7 @@ Scope: 60 primary tumors from TCGA-BRCA, drawn at random with seed 42 (`max_samp
 | 2026-12-08 | Positive controls | ESR1, GATA3, FOXA1 up and KRT5, KRT17 down in ER+ vs ER- | 5 of 5 moved in the expected direction (PASS) | log2FC: ESR1 5.13, GATA3 2.94, FOXA1 2.16, KRT5 -3.10, KRT17 -1.26. Four are significant (adjusted p < 0.001). KRT17 is a direction match only (adjusted p = 0.085). ER status was approximated from PAM50 subtype, so this check is partly circular. See results/tables/positive_controls.tsv |
 | 2026-12-08 | Unit tests | pytest on barcode, status, and expression helpers | 20 passed in 0.32 s | Run with `pytest -q`. The tests cover the helper functions in brca_flow/, not the five scripts end to end. |
 | 2026-12-08 | Workflow dry run | `snakemake -n --cores 2` after setting max_samples to 60 | Nothing to be done: all outputs present and up to date | Snakemake notes that the download rule has no provenance metadata, so changing max_samples does not automatically re-run the download step. |
-|  | UALCAN | My ESR1 and GATA3 direction vs UALCAN breast cancer plots | Not done yet |  |
+| 2026-12-08 | UALCAN | My ESR1 and GATA3 direction vs UALCAN breast cancer subclass plots (Luminal vs triple-negative, TCGA BRCA) | Same direction for all five genes (also FOXA1, KRT5, KRT17) | Medians read approximately from UALCAN boxplots. UALCAN groups by subtype, not ER status, so Luminal vs triple-negative is the closest match. |
 |  | GEPIA2 | My top genes vs GEPIA2 tumor comparison | Not done yet |  |
 |  | Kaplan-Meier Plotter | My GATA3 survival curve direction vs KM Plotter for the same gene | Not done yet |  |
 |  | Published paper | My findings vs the TCGA breast cancer paper (Nature, 2012) | Not done yet |  |
