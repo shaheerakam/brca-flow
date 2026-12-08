@@ -3,9 +3,9 @@ max_samples: 60
 random_seed: 42
 study_id: brca_tcga_pan_can_atlas_2018
 
-# ER status is estimated from PAM50 subtype because this study has no ER column (see Part 5.6).
+# ER status is estimated from PAM50 subtype because this study has no ER column.
 er_column: null
-er_from_subtype: true      # approximate. Say so in the report and README limitations.
+er_from_subtype: true      # approximate; see Limitations in README.md
 
 # Which gene to draw survival curves for. null = the top gene from differential expression.
 survival_gene: GATA3
