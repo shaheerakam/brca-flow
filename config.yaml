@@ -1,5 +1,5 @@
 # Settings for the workflow. Change values here, not inside the scripts.
-max_samples: null
+max_samples: 60
 random_seed: 42
 study_id: brca_tcga_pan_can_atlas_2018
 
