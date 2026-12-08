@@ -16,10 +16,25 @@ Scope: 60 primary tumors from TCGA-BRCA, drawn at random with seed 42 (`max_samp
 
 ## Known limitations and failure modes
 
-- Small sample: 60 tumors, 16 ER-negative, and 6 deaths among the 59 patients with survival data. The survival result (log-rank p = 0.58) is exploratory and has very little power.
-- ER status is approximated from PAM50 subtype, which is itself defined from gene expression. The PCA separation and the positive controls are therefore partly expected and are not fully independent evidence.
-- The positive-control check passes on the direction of the fold change alone. KRT17 passes even though it is not significant (adjusted p = 0.085).
-- The differential expression model uses ER status only. It does not adjust for age, stage, tumor purity, or sequencing batch.
-- Four of the 60 tumors have no ER status (no usable PAM50 subtype), so the comparison uses 56.
-- Expression counts come from the GDC and clinical data come from cBioPortal (PanCancer Atlas 2018). They are two different sources joined on patient ID.
-- No independent comparison against UALCAN, GEPIA2, Kaplan-Meier Plotter, or the published TCGA paper has been recorded yet (rows above).
+## Known Limitations and Potential Failure Modes
+
+### 1. Data and Sample Selection
+- **Limited sample size:** The analysis includes 60 tumors, including 16 ER-negative cases. Only 6 deaths were recorded among the 59 patients with available survival data, limiting the statistical power of the survival analysis (log-rank p = 0.58).
+- **ER status approximation:** ER status is inferred from PAM50 subtype rather than direct clinical testing. Because PAM50 classification is expression-based, this introduces potential circularity when interpreting PCA separation and differential expression results.
+- **Missing classifications:** Four tumors lack an assignable PAM50 subtype and are excluded from the ER-positive versus ER-negative comparison, leaving 56 samples.
+- **Multiple data sources:** Expression counts are obtained from the Genomic Data Commons (GDC), while clinical annotations come from cBioPortal (PanCancer Atlas 2018). These sources are joined using patient identifiers, and clinical information may be incomplete for some patients.
+
+### 2. Differential Expression
+- **Limited covariate adjustment:** The differential expression model uses ER status as its only explanatory variable. Potential confounders, including age, tumor stage, tumor purity, and sequencing batch, are not included.
+- **Positive-control interpretation:** Positive controls are evaluated based on fold-change direction rather than statistical significance. For example, KRT17 has the expected direction but does not reach statistical significance (adjusted p = 0.085).
+- **Exploratory findings:** Results should be interpreted in the context of the small cohort and approximate ER classification rather than as independently validated associations.
+
+### 3. Survival Analysis
+- **Exploratory gene selection:** GATA3 was selected for survival analysis within the study dataset rather than specified through an independent validation process. Findings should therefore be considered hypothesis-generating.
+- **Limited statistical power:** With only six recorded deaths, the analysis has limited ability to detect survival differences.
+- **Unadjusted analysis:** Survival comparisons do not account for additional clinical variables or potential confounders.
+
+### 4. Reproducibility and Validation
+- **Data release dependency:** The analysis depends on the availability and composition of the GDC dataset at the time of retrieval. Changes in the underlying data may affect sample selection and reproducibility.
+- **External validation:** Independent comparisons against UALCAN, GEPIA2, Kaplan–Meier Plotter, or published TCGA analyses have not yet been completed.
+- **Download integrity:** Downloaded files are not independently verified against the checksums provided by the GDC.
