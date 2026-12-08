@@ -1,64 +1,94 @@
-# Reproducible Computing Lab 1
+# BRCA-Flow
 
-A minimal toy project demonstrating a reproducible computing environment
-(Python via conda, R via renv, and a Docker container). The analysis itself
-is deliberately tiny: it summarizes a synthetic biomarker dataset by group and
-saves a boxplot. The point of the lab is the *environment*, not the science.
+A reproducible Snakemake pipeline that takes raw TCGA breast cancer RNA-seq data
+from the NCI Genomic Data Commons to a documented set of results: genes that differ
+between estrogen receptor positive (ER+) and negative (ER-) tumors, and an
+exploratory survival analysis for one gene.
 
-```
-reproducible-lab1/
-├── README.md
-├── environment.yml       # Python / conda environment
-├── requirements.txt      # Python / uv|pip alternative
-├── renv.lock             # R environment (you generate this -- see R/setup_renv.R)
-├── Dockerfile            # Container that rebuilds the Python env
-├── AI_USAGE.md           # How AI was used on this assignment
-├── src/
-│   └── analysis.py       # Python analysis
-├── R/
-│   ├── analysis.R        # R analysis
-│   └── setup_renv.R      # how to create renv.lock
-├── data/
-│   └── toy_data.csv      # synthetic dataset
-└── results/              # generated figures (git-ignored)
-```
+Built for PUBH 4201 Applied Computing in Health Data Science, The George Washington University, Fall 2026, by Shaheera Kamin.
 
-## Quickstart (Python / conda) -- ~2 minutes
+## Key results
 
-```bash
-conda env create -f environment.yml     # creates env "repro-lab1"
-conda activate repro-lab1
-python src/analysis.py                   # prints summary + writes results/biomarker_by_group.png
-```
+In a random 60-tumor subset of TCGA-BRCA (56 with a usable ER label: 40 ER+ and 16 ER-), ESR1, GATA3 and FOXA1 were higher in ER+ tumors and KRT5 and KRT17 were lower, matching published breast cancer biology. 3,303 of 16,509 tested genes (20%) passed adjusted p < 0.05 and |log2 fold change| > 1 (1,567 higher and 1,736 lower in ER+). The GATA3 survival comparison was not significant (log-rank p = 0.58, 59 patients, 6 deaths). ER status here is approximated from PAM50 subtype, so the ER+/ER- split partly reflects how subtypes are defined from expression. See Limitations.
 
-## Quickstart (Python / uv) -- alternative
+![Volcano plot of ER+ vs ER- tumors](results/figures/volcano_er.png)
+![PCA colored by ER status](results/figures/pca_er_status.png)
+![Kaplan-Meier curve](results/figures/km_gene.png)
 
-```bash
-uv venv --python 3.11
-source .venv/bin/activate                # Windows: .venv\Scripts\activate
-uv pip install -r requirements.txt
-python src/analysis.py
-```
+## The pipeline
 
-## Quickstart (R / renv)
+![Pipeline diagram](docs/pipeline_dag.png)
 
-```r
-# from R started in the project root:
-renv::restore()          # installs the exact package versions from renv.lock
-source("R/analysis.R")   # prints summary + writes results/biomarker_by_group_R.png
-```
+1. **download**: list and download open-access TCGA-BRCA STAR gene counts from the GDC API
+2. **sample_sheet**: build a count matrix and join ER status and survival from cBioPortal
+3. **qc**: library sizes, low-count gene filtering, PCA
+4. **differential_expression**: PyDESeq2, ER+ vs ER-, with positive-control genes as a sanity check
+5. **survival**: Kaplan-Meier curves and log-rank test for one gene (exploratory)
 
-## Quickstart (Docker)
+## How to run it
 
-```bash
-docker build -t repro-lab1 .
-docker run --rm repro-lab1
-```
+You need git and conda (Miniforge recommended). On Windows, use WSL. The download and clinical steps need an internet connection.
 
-## Requirements
-- [Miniconda / Miniforge](https://github.com/conda-forge/miniforge) (for the conda path), OR
-- [uv](https://docs.astral.sh/uv/) (for the uv path)
-- [R](https://cran.r-project.org/) + the `renv` package (for the R path)
-- [Docker](https://docs.docker.com/get-docker/) (for the container path)
+    git clone https://github.com/shaheerakam/brca-flow.git
+    cd brca-flow
+    conda env create -f environment.yml
+    conda activate brca-flow
+    pytest
+    snakemake --cores 2
 
-No other setup or tribal knowledge required.
+By default the workflow uses a random 60-tumor subset (`max_samples: 60` and `random_seed: 42` in `config.yaml`). These settings reproduce the results shown above, as long as the GDC file list has not changed. Figures appear in `results/figures/` and tables in `results/tables/`.
+
+To run every tumor, set `max_samples: null` in `config.yaml`, delete `data/raw/manifest.tsv`, and run `snakemake --cores 2` again. Deleting the manifest is needed because Snakemake does not re-run the download step when only the config changes. The full run downloads roughly 1,100 files and has not been tested for this project, so every number in this README refers to the 60-tumor run.
+
+Exact package versions used are recorded in `environment.lock.yml`.
+
+## Project layout
+
+    Snakefile            workflow definition
+    config.yaml          settings (sample size, seed, gene for survival)
+    environment.yml      software needed
+    scripts/             the five pipeline steps
+    brca_flow/           reusable helper functions
+    tests/               unit tests (run with pytest)
+    results/             figures and tables
+    docs/                pipeline diagram
+    NOTES.md             analysis notes for each step
+    AI_LOG.md            record of AI assistance
+    VALIDATION.md        checks run on the results
+
+The `data/` folder is created by the pipeline and is not stored in git.
+
+## Data sources
+
+- Expression counts: [NCI Genomic Data Commons](https://portal.gdc.cancer.gov/projects/TCGA-BRCA), project TCGA-BRCA, STAR gene counts, open access, primary tumors (one per patient).
+- Clinical data (subtype, overall survival): [cBioPortal](https://www.cbioportal.org), study brca_tcga_pan_can_atlas_2018.
+- GDC data release used: Data Release 46.0 (August 10, 2026). It is also saved to `data/raw/gdc_status.json` each time the download step runs.
+
+The results here are based upon data generated by the TCGA Research Network.
+
+## Validation
+
+- Positive-control genes (ESR1, GATA3, FOXA1, KRT5, KRT17): 5 of 5 moved in the expected direction. Four are significant; KRT17 matches in direction only (adjusted p = 0.085).
+- 20 unit tests for the helper functions pass (`pytest`).
+- Direction of effects compared with UALCAN, Kaplan-Meier Plotter, and the 2012 TCGA breast cancer paper. GEPIA2 did not load when checked, so UALCAN was used for the one gene (AGR3) I had planned to check there.
+
+Details and dates are in `VALIDATION.md`.
+
+## Use of AI tools
+
+This project used Claude (Anthropic) as an AI assistant. The full record, including where AI output was corrected or rejected, is in `AI_LOG.md`.
+
+## Limitations
+
+- ER status is approximated from PAM50 subtype because this study has no ER column. PAM50 subtypes are defined from gene expression, so the ER+/ER- comparison and the positive-control check are partly circular. Tumors with no usable subtype (4 of the 60) are left out.
+- The results use a 60-tumor subset with only 16 ER- tumors, so estimates are noisy and some genes (such as KRT17) do not reach significance.
+- The differential expression model includes ER status only. It does not adjust for age, stage, tumor purity, or sequencing batch.
+- The survival analysis is exploratory. GATA3 was chosen before looking at the survival results, but it is itself linked to ER status, there are only 6 deaths, and nothing is adjusted for. The curves have no confidence bands.
+- Only protein-coding genes are kept, and "library size" counts protein-coding reads, not total reads sequenced.
+- Counts come from the GDC and clinical data from cBioPortal (PanCancer Atlas 2018), so the two sources are joined on patient ID.
+- The 20 unit tests cover helper functions only, not the five scripts end to end.
+- This is a learning project on public research data, not a clinical tool.
+
+## Author
+
+Shaheera Kamin: solo project (design, code, analysis, poster, and presentation).
