@@ -10,3 +10,4 @@ __pycache__/
 
 # Mac clutter
 .DS_Store
+results_200_backup/
